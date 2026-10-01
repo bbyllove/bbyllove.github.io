@@ -15,7 +15,7 @@ import { triggerEaster } from './easter.js';
 import { isGalleryOpen } from './gallery.js';
 import { setPanelOpen } from './panel.js';
 
-const demoParams = { enabled: false, idleSec: 20, orbitDeg: 7, fireworkSec: 2.6, easterSec: 16 };
+const demoParams = { enabled: false, idleSec: 30, orbitDeg: 7, fireworkSec: 2.6, easterSec: 16 };
 
 let demoActive = false;
 let lastInputAt = performance.now();

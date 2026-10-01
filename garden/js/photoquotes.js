@@ -41,7 +41,7 @@ const PQ_MAX_ENTRIES = 200; // 访客层条数上限（防配置无限膨胀）
 const TYPE_PER_CHAR = 0.05; // 打字节拍（秒/字）≈ 20 字/秒：一句 12 字约 0.6 秒打完
 const TYPE_MIN = 0.55;      // 再短也至少打这么久，看得出是逐字打的
 const TYPE_MAX = 2.6;       // 再长也不许拖（它是聚焦时的点睛，不该让人等）
-const TYPE_TAIL = 0.45;     // 打完后光标再闪一会儿
+const TYPE_TAIL = 0.45;     // 最后一字打完后的缓冲，再切到稳态
 const TYPE_MAX_CHARS = 120; // 超过就不逐字，整块淡入（与轮播台词同一个理由）
 const DIM_ZOOM = 1.12;      // 放大超过这个倍数就把台词淡出让位给照片
 const SEED_PREFIX = 'seed:';// 内置照片的 id 前缀（剪枝时用它区分两类）
@@ -239,7 +239,7 @@ function showFor(p) {
     lineEl.style.setProperty('--tw-tail', sec(TYPE_TAIL));
     chars.forEach((c, i) => c.style.setProperty('--tw-d', sec(i * step)));
     lineEl.dataset.pqState = 'type-in';
-    // 打完（含光标收尾）换成稳态：稳态没有任何动画在跑，合成器彻底歇手。
+    // 打完再留一点缓冲换成稳态：稳态没有任何动画在跑，合成器彻底歇手。
     // 定时器被切后台拖晚了也不影响画面 —— 逐字动画是 forwards，早停在揭开态了
     showTimer = setTimeout(() => {
       showTimer = 0;

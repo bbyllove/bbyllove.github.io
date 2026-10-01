@@ -2,7 +2,8 @@
  * 设置面板开关 / 重置（面板与底部提示、缩放条联动）
  * ================================================================ */
 import { $ } from './dom.js';
-import { saveConfig, registerConfig } from './config.js';
+import { CONFIG_KEY, saveConfig, registerConfig } from './config.js';
+import { clearGalleryBrowserData } from './gallery.js';
 
 const panel = $('panel');
 const panelToggle = $('panelToggle');
@@ -16,15 +17,26 @@ panelToggle.addEventListener('click', () =>
 );
 $('panelClose').addEventListener('click', () => setPanelOpen(false));
 const panelReset = $('panelReset');
+let panelResetRunning = false;
 if (panelReset) {
-  panelReset.addEventListener('click', () => {
+  panelReset.addEventListener('click', async () => {
+    if (panelResetRunning) return;
+    const ok = window.confirm(
+      '重置会清空当前设置、首访提示、导入的相册照片与内置相册删除记录，并刷新页面。确定继续？'
+    );
+    if (!ok) return;
+    panelResetRunning = true;
     try {
-      localStorage.removeItem('heart3d-config-v1');
-      localStorage.removeItem('heart3d-first-hint-shown'); // 重置后重新展示首访引导
-    } catch (err) {
-      /* 隐私模式等场景下忽略 */
+      await clearGalleryBrowserData();           // 主界面重置也要能清陈列室
+      try {
+        localStorage.removeItem(CONFIG_KEY);
+        localStorage.removeItem('heart3d-first-hint-shown'); // 重置后重新展示首访引导
+      } catch (err) {
+        /* 隐私模式等场景下忽略 */
+      }
+    } finally {
+      window.location.reload();
     }
-    window.location.reload();
   });
 }
 // 小屏与触控设备默认收起面板：手机横屏宽度可能超过 720px，但仍属于移动端，

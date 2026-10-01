@@ -1334,6 +1334,11 @@ body.gallery-panel-hidden #galleryPanel { display: none; }
   letter-spacing: 2px;
   color: #ffd9e7;
 }
+.gallery-reset-btn {
+  flex: none;
+  height: 28px;
+  padding: 0 9px;
+}
 .gallery-clear-all {
   background: rgba(120, 30, 60, 0.5) !important;
   border-color: rgba(255, 90, 120, 0.4) !important;
@@ -1779,6 +1784,12 @@ body:not(.gallery-focus) .gallery-photoquote { opacity: 0; visibility: hidden; }
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+}
+/* 聚焦照片台词沿用同一套逐字揭开节拍，但不显示这支光标；
+   轮播台词「翻页打字机」里的 .gq-c::after 由此保持原样。 */
+.gallery-photoquote-line[data-pq-state="type-in"] .gq-c::after {
+  content: none;
+  animation: none;
 }
 .gallery-photoquote-line[data-pq-state="show"] { opacity: 1; }
 .gallery-photoquote-line[data-pq-state="type-in"] { animation: pqPillIn 0.24s ease-out both; }

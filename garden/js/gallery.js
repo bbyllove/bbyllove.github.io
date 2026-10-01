@@ -76,13 +76,20 @@ galleryCamera.position.set(0, 0.15, 0);
 /* ---------- IndexedDB 持久化 ---------- */
 const DB_NAME = 'heart3d-gallery', STORE = 'photos';
 let db = null;
+let dbReadyPromise = null;
 function idbReady() {
-  return new Promise((res, rej) => {
-    const rq = indexedDB.open(DB_NAME, 1);
-    rq.onupgradeneeded = () => { rq.result.createObjectStore(STORE, { keyPath: 'id' }); };
-    rq.onsuccess = () => { db = rq.result; res(db); };
-    rq.onerror = () => rej(rq.error);
-  });
+  if (!dbReadyPromise) {
+    dbReadyPromise = new Promise((res, rej) => {
+      const rq = indexedDB.open(DB_NAME, 1);
+      rq.onupgradeneeded = () => { rq.result.createObjectStore(STORE, { keyPath: 'id' }); };
+      rq.onsuccess = () => { db = rq.result; res(db); };
+      rq.onerror = () => {
+        dbReadyPromise = null;
+        rej(rq.error);
+      };
+    });
+  }
+  return dbReadyPromise;
 }
 function idbRun(mode, fn) {
   return new Promise((res, rej) => {
@@ -103,6 +110,72 @@ const idbSaveAll = (list) => idbRun('readwrite', (st) => {
 const idbRemove = (id) => idbRun('readwrite', (st) => st.delete(id));
 const idbClear = () => idbRun('readwrite', (st) => st.clear());
 const idbLoadAll = () => idbRun('readonly', (st) => st.getAll());
+
+/* 侧栏「重置数据」：把本站自己的可清数据全备清干净，再刷新。
+   – heart3d-* localStorage：配置、方案、内置相册删除记录、首访提示标记
+   – heart3d-* Cache Storage / Service Worker：当前版本未使用，但将来接入时这条自动兜底
+   浏览器的 HTTP 缓存不许网页 API 强制清仓；仓库里的 manifest / 图片带版本号，
+   换资源后旧 HTTP 缓存会自然失效。 */
+let resettingBrowserData = false;
+function clearHeart3dWebStorage() {
+  try {
+    const localKeys = [];
+    for (let i = 0; i < localStorage.length; i++) localKeys.push(localStorage.key(i));
+    localKeys
+      .filter((k) => typeof k === 'string' && k.startsWith('heart3d-'))
+      .forEach((k) => localStorage.removeItem(k));
+
+    const sessionKeys = [];
+    for (let i = 0; i < sessionStorage.length; i++) sessionKeys.push(sessionStorage.key(i));
+    sessionKeys
+      .filter((k) => typeof k === 'string' && k.startsWith('heart3d-'))
+      .forEach((k) => sessionStorage.removeItem(k));
+  } catch { /* 隐私模式等场景忽略 */ }
+}
+/* 主界面「重置」也用这一段：清掉导入照片与内置照片删除记录，但保留多版本方案 */
+async function clearGalleryBrowserData() {
+  let idbCleared = true;
+  try {
+    await idbReady();
+    await idbClear();
+  } catch {
+    idbCleared = false;
+  }
+  try {
+    if (db) {
+      db.close();
+      db = null;
+    }
+  } catch { /* 连接已失效时忽略 */ }
+  if (!idbCleared) {
+    try {
+      await new Promise((res, rej) => {
+        const rq = indexedDB.deleteDatabase(DB_NAME);
+        rq.onsuccess = () => res(undefined);
+        rq.onerror = () => rej(rq.error);
+      });
+    } catch { /* file://、隐私模式等场景忽略 */ }
+  }
+  clearSeedDeleted();
+}
+async function clearHeart3dBrowserData() {
+  await clearGalleryBrowserData();
+  try {
+    if (window.caches) {
+      const names = await caches.keys();
+      await Promise.all(names
+        .filter((name) => name.startsWith('heart3d-'))
+        .map((name) => caches.delete(name)));
+    }
+  } catch { /* Cache API 不可用时忽略 */ }
+  try {
+    if (navigator.serviceWorker) {
+      const regs = await navigator.serviceWorker.getRegistrations?.() ?? [];
+      await Promise.all(regs.map((reg) => reg.unregister()));
+    }
+  } catch { /* Service Worker 不可用时忽略 */ }
+  clearHeart3dWebStorage();
+}
 
 /* ---------- 工具 ---------- */
 function loadImageEl(src) {
@@ -809,6 +882,20 @@ if ($('galleryRestoreSeeds')) $('galleryRestoreSeeds').addEventListener('click',
     if (hint) hint.textContent = defaultGalleryHint();
   });
 });
+const galleryResetBtn = $('galleryReset');
+if (galleryResetBtn) galleryResetBtn.addEventListener('click', async () => {
+  if (resettingBrowserData) return;
+  const ok = window.confirm(
+    '清除浏览器中保存的设置、方案、导入照片、内置相册删除记录与缓存数据后，页面将刷新。确定继续？'
+  );
+  if (!ok) return;
+  resettingBrowserData = true;
+  try {
+    await clearHeart3dBrowserData();
+  } finally {
+    window.location.reload();
+  }
+});
 /* ---------- 环视 / 圆环：手机左右滑动手势，等效 ← / → ----------
    陈列室叠层本身 pointer-events:none，照片区的触摸最终落在 WebGL 画布上；
    只认触控/笔触，且要求横向位移明显大于纵向、总时长不超过 800ms。
@@ -838,7 +925,10 @@ rendererCanvas.addEventListener('pointerup', (e) => {
   suppressNextGalleryClick = true;
   // 浏览器常不会给“滑动”补 click；用短计时兜底清旗，避免误吞下一次真实点按。
   setTimeout(() => { suppressNextGalleryClick = false; }, 300);
-  setIndex(index + (dx > 0 ? 1 : -1));
+  // 圆环是“物理拖环”：向左推 → 下一张从右边补上，向右推 → 上一张回正；
+  // 环视沿用桌面右键 → 下一张的旧手势。两者写实方向不同，所以这张表里分开算。
+  const forward = layoutMode === 'circle' ? dx < 0 : dx > 0;
+  setIndex(index + (forward ? 1 : -1));
 }, { passive: true });
 rendererCanvas.addEventListener('pointercancel', () => { gallerySwipeStart = null; }, { passive: true });
 
@@ -1114,7 +1204,7 @@ window.__galleryDebug = {
   close: closeGallery,
 };
 
-export { openGallery, closeGallery, isGalleryOpen };
+export { openGallery, closeGallery, isGalleryOpen, clearGalleryBrowserData };
 
 /* 调试 / 验收：内置相册与整体状态一眼看清（与 galleryquotes 的 quoteDebug 同一风格） */
 export function galleryDebug() {

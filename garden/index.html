@@ -108,7 +108,7 @@ python3 -m http.server 8000</pre>
       <div class="panel-actions">
         <button id="panelExpandAll" class="panel-action-btn" title="展开所有分组">展开</button>
         <button id="panelCollapseAll" class="panel-action-btn" title="收起所有分组">收起</button>
-        <button id="panelReset" class="panel-action-btn" title="恢复初始默认设置">重置</button>
+        <button id="panelReset" class="panel-action-btn" title="恢复初始默认设置，并清除导入相册照片与内置相册删除记录">重置</button>
         <button id="panelClose" class="icon-btn" aria-label="收起面板">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="9 6 15 12 9 18"/>
@@ -126,8 +126,8 @@ python3 -m http.server 8000</pre>
       <div class="row param-row">
         <span class="row-label">无操作进入</span>
         <div class="slider">
-          <input id="demoIdle" type="range" min="8" max="60" step="2" value="20" aria-label="演示模式无操作秒数" />
-          <span id="demoIdleVal" class="slider-val">20s</span>
+          <input id="demoIdle" type="range" min="8" max="60" step="2" value="30" aria-label="演示模式无操作秒数" />
+          <span id="demoIdleVal" class="slider-val">30s</span>
         </div>
       </div>
       <p class="group-hint">开启后无操作达到设定秒数自动进入环绕展示，并收起侧边栏与底部说明；任意输入立即退出并恢复进入前状态。</p>
@@ -871,7 +871,7 @@ python3 -m http.server 8000</pre>
     </div>
 
     <!-- 照片级台词：聚焦（灯箱）某一张时，画面底部、图注之上打出这张自己的那句
-         （默认与效果四同一套打字机进场：逐字打出 + 跟着字走的光标）。
+         （默认与效果四同一套打字机进场：逐字打出，不显示光标）。
          pointer-events:none → 不吃点击；不压照片 → gallery.js 算聚焦自适应倍数时，
          底栏让位量抬到 max(120px, photoQuoteReservePx())，见 js/photoquotes.js -->
     <div class="gallery-photoquote" id="galleryPhotoQuote" aria-live="polite" aria-hidden="true">
@@ -882,6 +882,8 @@ python3 -m http.server 8000</pre>
     <aside id="galleryPanel" class="gallery-panel">
       <div class="gallery-panel-head">
         <h3>陈列室设置</h3>
+        <button id="galleryReset" type="button" class="panel-action-btn gallery-reset-btn"
+          title="清除本站在浏览器中保存的设置、方案、导入照片与内置删除记录，然后刷新页面">重置数据</button>
       </div>
 
       <details class="group gallery-group" data-ggroup="quotes" open>
