@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#7C1B22">
+<meta name="description" content="囍 · 婚礼邀请函">
+<title>囍 · 婚礼邀请函</title>
+<style>
+/* ============================================================
+   新中式国风 · 婚礼邀请函（单文件 · 移动端优先 · 零外部依赖）
+   视觉母题：朱砂红笺 + 描金缠枝 + 竖排题签 + 印章落款
+   ============================================================ */
+
+:root{
+  /* 朱砂红笺色系 */
+  --red-deep:#7C1B22;
+  --red:#A8232C;
+  --red-soft:#C04048;
+  --gold:#D4AF6A;
+  --gold-lt:#E8CE9C;
+  --gold-dk:#A98443;
+  --paper:#F5EFE3;
+  --paper-dk:#E8DFCC;
+  --ink:#2B2320;
+  --ink-60:rgba(43,35,32,.62);
+  --jade:#5B7C7A;
+  --shadow:0 10px 34px rgba(50,10,14,.34);
+  /* 字体：纯系统栈，离线可用 */
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC",STSong,"SimSun",
+          "Times New Roman",serif;
+  --kai:"Kaiti SC","STKaiti",KaiTi,"Noto Serif SC",STSong,"SimSun",serif;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--serif);
+  background:#5E1218;
+  color:var(--ink);
+  line-height:1.75;
+  overflow:hidden;              /* 滚动交给 .scroller，避免橡皮筋双滚动 */
+  overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+img{display:block;max-width:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--gold-lt);outline-offset:3px;border-radius:2px}
+::selection{background:var(--gold);color:var(--red-deep)}
+
+/* 红笺底：径向暖光 + 细密纸纹（纯 CSS，无图片） */
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(120% 80% at 50% 0%,#9E2029 0%,#7C1B22 42%,#5E1218 100%),
+    repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 2px,transparent 2px 5px);
+}
+
+/* PC 兜底：居中成手机尺寸卡片；手机端占满 */
+.stage{
+  position:relative;z-index:2;
+  width:100%;max-width:430px;height:100vh;height:100dvh;
+  margin:0 auto;overflow:hidden;
+  background:transparent;
+}
+.scroller{height:100%;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;scroll-behavior:smooth;
+  scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+
+.screen{position:relative;width:100%;min-height:100dvh;padding:calc(52px + var(--safe-t)) 22px calc(40px + var(--safe-b));
+  display:flex;flex-direction:column;justify-content:center;gap:24px}
+
+/* 金色分隔线 */
+.rule-gold{display:block;width:120px;height:1px;margin:0 auto;
+  background:linear-gradient(90deg,transparent,var(--gold) 20%,var(--gold-lt) 50%,var(--gold) 80%,transparent)}
+.rule-gold.sm{width:74px}
+
+/* 章节头 */
+.sec-head{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:2px}
+.sec-idx{
+  width:34px;height:34px;display:grid;place-items:center;
+  border:1px solid var(--gold);border-radius:50%;
+  color:var(--gold-lt);font-family:var(--kai);font-size:15px;letter-spacing:0;
+  background:rgba(212,175,106,.10);
+}
+.sec-head h2{
+  font-family:var(--kai);font-size:26px;font-weight:600;letter-spacing:.22em;
+  color:#FFF6E6;text-indent:.22em;text-shadow:0 2px 10px rgba(0,0,0,.28);
+}
+.sec-en{font-size:9.5px;letter-spacing:.34em;color:rgba(240,219,177,.88);text-transform:uppercase}
+
+/* 滚动渐显 */
+.reveal{opacity:0;transform:translateY(26px);
+  transition:opacity .8s cubic-bezier(.22,.61,.36,1),transform .8s cubic-bezier(.22,.61,.36,1)}
+.reveal.in{opacity:1;transform:none}
+
+#petals{position:fixed;inset:0;z-index:55;pointer-events:none;opacity:0;transition:opacity 1.8s ease}
+#petals.on{opacity:.46}
+
+/* ============ 信封开启 ============ */
+.envelope-scene{
+  position:fixed;inset:0;z-index:70;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;
+  padding:24px;
+  background:radial-gradient(110% 70% at 50% 12%,#A8232C 0%,#7C1B22 46%,#4E0F14 100%);
+  transition:opacity .9s ease,visibility .9s;
+}
+.envelope-scene.gone{opacity:0;visibility:hidden;pointer-events:none}
+.env-glow{position:absolute;width:78vmin;height:78vmin;border-radius:50%;
+  background:radial-gradient(circle,rgba(232,206,156,.22),transparent 66%);
+  animation:breathe 4.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+
+.envelope{
+  position:relative;width:min(78vw,320px);aspect-ratio:320/212;
+  filter:drop-shadow(0 18px 34px rgba(40,6,10,.5));
+  perspective:900px;
+}
+/* 信封背纸 */
+.env-back{position:absolute;inset:0;border-radius:5px;overflow:hidden;
+  background:linear-gradient(160deg,#B32B34,#8E1E26 60%,#7C1B22);
+  border:1px solid rgba(212,175,106,.42);
+  display:grid;place-items:center;color:rgba(212,175,106,.30)}
+.env-brand{font-family:var(--kai);font-size:min(28vw,110px);line-height:1}
+
+/* 抽出的请柬卡 */
+.env-card{position:absolute;left:5%;right:5%;top:8%;bottom:14%;z-index:2;
+  border-radius:4px;overflow:hidden;
+  background:linear-gradient(170deg,#FBF6EC,#F1E8D6);
+  border:1px solid rgba(212,175,106,.85);
+  box-shadow:0 4px 18px rgba(60,12,16,.28);
+  transform:translateY(6%) scale(.97);opacity:0;
+  transition:transform 1.15s cubic-bezier(.2,.7,.3,1),opacity .7s ease}
+.env-card-in{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  color:var(--red-deep);position:relative}
+.env-card-in::after{content:"";position:absolute;inset:7px;border:1px solid rgba(168,35,44,.28);border-radius:2px}
+.env-card-xi{font-family:var(--kai);font-size:min(13vw,52px);color:var(--red);line-height:1}
+.env-card-t1{font-family:var(--kai);font-size:min(5.6vw,22px);letter-spacing:.3em;text-indent:.3em}
+.env-card-t2{font-size:8px;letter-spacing:.28em;color:rgba(124,27,34,.55)}
+.envelope.open .env-card{transform:translateY(-34%) scale(1);opacity:1}
+
+/* 信封前袋 */
+.env-front{position:absolute;inset:0;z-index:3;border-radius:5px;overflow:hidden;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.06),transparent 40%),
+    linear-gradient(150deg,#A8232C,#8A1D25 55%,#761A21);
+  border:1px solid rgba(212,175,106,.5);
+  clip-path:polygon(0 42%,50% 4%,100% 42%,100% 100%,0 100%)}
+.env-pattern{position:absolute;left:0;right:0;bottom:0;height:38%;color:rgba(212,175,106,.5)}
+.env-front-txt{position:absolute;left:0;right:0;bottom:20%;display:flex;flex-direction:column;align-items:center;gap:2px;
+  color:#F3E3C4;text-shadow:0 1px 4px rgba(0,0,0,.3)}
+.env-to{font-family:var(--kai);font-size:11px;letter-spacing:.34em;text-indent:.34em;opacity:.82}
+.env-guest{font-family:var(--kai);font-size:min(5.4vw,21px);letter-spacing:.1em}
+
+/* 封口盖 */
+.env-flap{position:absolute;left:0;right:0;top:0;height:47%;z-index:4;
+  transform-origin:top center;color:rgba(212,175,106,.42);
+  transition:transform 1s cubic-bezier(.5,0,.4,1);transform-style:preserve-3d}
+.env-flap svg{width:100%;height:100%;display:block;
+  filter:drop-shadow(0 3px 5px rgba(40,6,10,.3))}
+.flap-pattern{background:linear-gradient(170deg,#B32B34,#93202A)}
+.envelope.open .env-flap{transform:rotateX(-172deg);z-index:1}
+
+/* 蜡封按钮 */
+.seal{position:absolute;left:50%;top:44%;z-index:6;
+  width:min(23vw,88px);height:min(23vw,88px);
+  transform:translate(-50%,-50%);
+  display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#C33A42,#8E1A22 62%,#6E1219);
+  border:1px solid rgba(232,206,156,.55);
+  box-shadow:0 6px 16px rgba(40,6,10,.45),inset 0 2px 6px rgba(255,220,200,.22);
+  transition:transform .55s cubic-bezier(.3,.7,.3,1),opacity .45s ease}
+.seal-ring{position:absolute;inset:5px;border-radius:50%;border:1px dashed rgba(232,206,156,.55)}
+.seal-xi{font-family:var(--kai);font-size:min(10vw,38px);color:#F6E4C2;line-height:1;
+  text-shadow:0 1px 3px rgba(80,10,14,.6)}
+.seal-hint{position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font-size:11px;letter-spacing:.24em;color:rgba(243,227,196,.9)}
+.seal::after{content:"";position:absolute;inset:-8px;border-radius:50%;
+  border:1px solid rgba(232,206,156,.4);animation:ripple 2.4s ease-out infinite}
+@keyframes ripple{0%{transform:scale(.86);opacity:.9}100%{transform:scale(1.42);opacity:0}}
+.envelope.open .seal{transform:translate(-50%,-50%) scale(.4) rotate(24deg);opacity:0;pointer-events:none}
+
+.env-tip{position:relative;z-index:2;font-family:var(--kai);font-size:13px;letter-spacing:.2em;
+  color:rgba(243,227,196,.86);animation:tipfade 3s ease-in-out infinite;transition:opacity .5s}
+@keyframes tipfade{0%,100%{opacity:.5}50%{opacity:1}}
+.envelope-scene.opened .env-tip{opacity:0}
+
+/* 音乐开关 */
+.music-btn{position:absolute;top:calc(14px + var(--safe-t));right:14px;z-index:65;
+  width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;
+  color:var(--gold-lt);background:rgba(74,14,19,.6);
+  border:1px solid rgba(212,175,106,.7);
+  box-shadow:0 3px 12px rgba(40,6,10,.4);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  opacity:0;pointer-events:none;transition:opacity .6s ease,transform .2s}
+.music-btn.show{opacity:1;pointer-events:auto}
+.music-btn:active{transform:scale(.92)}
+.music-btn svg{width:20px;height:20px}
+.music-btn .eq{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);
+  display:flex;gap:2px;align-items:flex-end;height:8px}
+.music-btn .eq i{width:2px;height:3px;background:var(--gold-lt);border-radius:1px}
+.music-btn.playing .eq i{animation:eqb .9s ease-in-out infinite}
+.music-btn.playing .eq i:nth-child(2){animation-delay:.18s}
+.music-btn.playing .eq i:nth-child(3){animation-delay:.36s}
+@keyframes eqb{0%,100%{height:3px}50%{height:8px}}
+.music-btn[aria-pressed="false"]{color:rgba(243,227,196,.5);border-color:rgba(212,175,106,.32)}
+.music-btn[aria-pressed="false"] .eq{display:none}
+
+/* ============ 第 1 屏 · 封面 ============ */
+.cover{justify-content:center;gap:18px;text-align:center;overflow:hidden;
+  background:
+    radial-gradient(90% 50% at 50% 8%,rgba(255,225,190,.14),transparent 70%)}
+.clouds{position:absolute;top:calc(8px + var(--safe-t));left:0;right:0;height:90px;
+  color:var(--gold);opacity:.5;pointer-events:none}
+.mountains{position:absolute;left:0;right:0;bottom:calc(46px + var(--safe-b));height:110px;
+  width:100%;pointer-events:none;opacity:.85}
+.cover-top{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:9px}
+.tag-en{font-size:9px;letter-spacing:.4em;color:rgba(240,219,177,.92);text-indent:.4em}
+.tag-cn{font-family:var(--kai);font-size:13px;letter-spacing:.42em;text-indent:.42em;color:#F3E3C4;opacity:.9}
+
+.names{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:min(5vw,20px);
+  margin-top:4px}
+.name-v{
+  writing-mode:vertical-rl;text-orientation:upright;
+  font-family:var(--kai);font-weight:600;
+  font-size:clamp(30px,10.5vw,46px);line-height:1.18;letter-spacing:.1em;
+  color:#FFF7E9;text-shadow:0 3px 14px rgba(60,10,14,.45);
+  min-height:2.6em;
+}
+.xi-mid{display:grid;place-items:center;padding:0 min(1vw,4px)}
+.xi-box{
+  width:min(15vw,58px);height:min(15vw,58px);display:grid;place-items:center;
+  font-family:var(--kai);font-size:min(9.6vw,36px);color:#FFF1D8;line-height:1;
+  background:linear-gradient(150deg,#C33A42,#8E1A22);
+  border:1px solid rgba(232,206,156,.7);border-radius:4px;
+  box-shadow:0 4px 14px rgba(50,8,12,.4),inset 0 1px 4px rgba(255,220,200,.2);
+  transform:rotate(-3deg)}
+.names-en{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:10px;
+  font-size:9px;letter-spacing:.3em;color:rgba(240,219,177,.9)}
+.names-en i{font-style:normal;color:var(--gold);font-size:13px}
+
+.date-block{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:2px}
+.date-line{width:96px;height:1px;background:linear-gradient(90deg,transparent,rgba(212,175,106,.7),transparent)}
+.date-solar{font-family:var(--kai);font-size:15px;letter-spacing:.14em;color:#FBEFD8}
+.date-num{display:flex;align-items:baseline;gap:2px;color:var(--gold-lt)}
+.date-num b{font-size:clamp(26px,8.4vw,34px);font-weight:600;letter-spacing:.02em;line-height:1;
+  font-variant-numeric:tabular-nums;text-shadow:0 2px 8px rgba(60,10,14,.4)}
+.date-num i{font-style:normal;opacity:.6;font-size:16px;padding:0 1px}
+.date-lunar{font-size:11.5px;letter-spacing:.08em;color:rgba(250,238,214,.94)}
+
+.countdown{position:relative;z-index:2;margin-top:6px}
+.cd-title{font-family:var(--kai);font-size:11px;letter-spacing:.4em;text-indent:.4em;
+  color:rgba(240,219,177,.95);margin-bottom:10px}
+.cd-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:288px;margin:0 auto}
+.cd-cell{position:relative;padding:9px 2px 7px;border-radius:4px;
+  background:linear-gradient(170deg,rgba(255,247,233,.14),rgba(255,247,233,.05));
+  border:1px solid rgba(212,175,106,.44);
+  display:flex;flex-direction:column;align-items:center;gap:1px}
+.cd-cell b{font-size:clamp(19px,6.4vw,26px);font-weight:600;line-height:1.1;color:#FFF7E9;
+  font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.cd-cell span{font-size:10px;letter-spacing:.14em;color:rgba(232,206,156,.8)}
+.cd-cell.tick b{animation:tick .5s ease}
+@keyframes tick{0%{transform:translateY(-3px);opacity:.5}100%{transform:none;opacity:1}}
+
+.scroll-hint{position:absolute;left:0;right:0;bottom:calc(14px + var(--safe-b));z-index:4;
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  font-size:11px;letter-spacing:.28em;text-indent:.28em;color:#FFF6E4;
+  text-shadow:0 1px 6px rgba(50,8,12,.85)}
+.arrow-down{width:1.5px;height:22px;background:linear-gradient(180deg,#E8CE9C,rgba(232,206,156,.25));
+  position:relative;animation:downm 1.9s ease-in-out infinite}
+.arrow-down::after{content:"";position:absolute;left:50%;bottom:1px;width:6px;height:6px;
+  border-right:1.5px solid var(--gold-lt);border-bottom:1.5px solid var(--gold-lt);
+  transform:translateX(-50%) rotate(45deg)}
+@keyframes downm{0%,100%{opacity:.4;transform:translateY(-3px)}50%{opacity:1;transform:translateY(3px)}}
+
+/* ============ 第 2 屏 · 邀请函正文 ============ */
+.letter{background:linear-gradient(180deg,transparent,rgba(60,10,14,.16) 60%,transparent)}
+.paper-card{
+  position:relative;padding:30px 22px 30px;border-radius:3px;color:var(--ink);
+  background:
+    repeating-linear-gradient(0deg,rgba(168,35,44,.028) 0 1px,transparent 1px 4px),
+    linear-gradient(168deg,#FBF6EC,#F2EADB 60%,#EDE3D0);
+  box-shadow:var(--shadow),inset 0 0 0 1px rgba(212,175,106,.55);
+  text-align:left;overflow:hidden}
+.paper-card::before{content:"";position:absolute;inset:8px;
+  border:1px solid rgba(168,35,44,.22);pointer-events:none;border-radius:2px}
+.corner{position:absolute;width:26px;height:26px;pointer-events:none;z-index:3;opacity:.92}
+.corner::before,.corner::after{content:"";position:absolute;border:1.4px solid var(--gold-dk)}
+.corner::before{inset:0;border-right:0;border-bottom:0}
+.corner::after{inset:5px;width:9px;height:9px;border-right:0;border-bottom:0;opacity:.75}
+.c-tl{top:13px;left:13px}
+.c-tr{top:13px;right:13px;transform:scaleX(-1)}
+.c-bl{bottom:13px;left:13px;transform:scaleY(-1)}
+.c-br{bottom:13px;right:13px;transform:scale(-1)}
+
+.paper-xi{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:0;
+  font-family:var(--kai);font-size:min(52vw,210px);line-height:1;color:rgba(168,35,44,.045);
+  pointer-events:none;margin:0}
+.salutation{position:relative;z-index:2;font-size:14.5px;letter-spacing:.02em;margin-bottom:18px;max-width:92%;
+  padding-bottom:13px;border-bottom:1px solid rgba(168,35,44,.18)}
+.nw{white-space:nowrap}
+.salutation b{font-weight:600;color:var(--red-deep);padding:0 2px;
+  border-bottom:2px solid rgba(168,35,44,.4)}
+.paper-body{position:relative;z-index:2;font-size:14.5px;line-height:2.05;letter-spacing:.01em;
+  display:flex;flex-direction:column;gap:11px;text-align:justify}
+.paper-body b{font-weight:600;color:var(--red-deep)}
+.wish-line{font-family:var(--kai);font-size:16px;letter-spacing:.16em;color:var(--red);
+  text-align:center;padding-top:8px}
+.paper-foot{position:relative;z-index:2;margin:24px 6px 0;padding-top:18px;
+  border-top:1px solid rgba(168,35,44,.18);
+  display:flex;align-items:flex-end;justify-content:flex-end;gap:12px}
+.sign{font-size:13.5px;line-height:2;text-align:right;flex:0 1 auto}
+.sign-t{font-family:var(--kai);font-size:15px;letter-spacing:.24em;color:var(--red-deep)}
+.sign-sub{font-size:12px;color:var(--ink-60)}
+/* 朱红印章 */
+.stamp{flex:0 0 auto;width:52px;height:52px;display:grid;place-items:center;position:relative;
+  border:2.5px solid rgba(168,35,44,.78);border-radius:5px;transform:rotate(-6deg);
+  background:
+    radial-gradient(circle at 30% 26%,rgba(168,35,44,.20),rgba(168,35,44,.07) 60%,rgba(168,35,44,.13));
+  box-shadow:inset 0 0 0 1.5px rgba(251,246,236,.9),inset 0 0 6px rgba(168,35,44,.22)}
+.stamp span{font-family:var(--kai);font-size:27px;writing-mode:vertical-rl;letter-spacing:.06em;line-height:1;color:rgba(150,26,34,.92);
+  text-shadow:0 0 .6px rgba(150,26,34,.5)}
+.stamp::after{content:"";position:absolute;inset:0;border-radius:3px;pointer-events:none;
+  box-shadow:inset 0 0 6px rgba(124,27,34,.28);
+  background:
+    radial-gradient(circle at 22% 30%,rgba(251,246,236,.30),transparent 34%),
+    radial-gradient(circle at 74% 66%,rgba(251,246,236,.22),transparent 30%),
+    radial-gradient(circle at 52% 88%,rgba(251,246,236,.18),transparent 26%);
+  opacity:.85}
+.stamp.sm{width:48px;height:48px;margin:22px auto 0;transform:rotate(5deg)}
+.stamp.sm span{font-size:25px;writing-mode:horizontal-tb}
+
+/* ============ 第 3 屏 · 故事时间轴 ============ */
+.story{justify-content:flex-start;padding-top:calc(56px + var(--safe-t))}
+.timeline{position:relative;padding:6px 0 18px;display:flex;flex-direction:column;gap:13px}
+.tl-axis{position:absolute;top:33px;bottom:74px;left:15px;width:1px;
+  background:linear-gradient(180deg,rgba(212,175,106,0),rgba(212,175,106,.8) 10%,rgba(212,175,106,.8) 88%,rgba(212,175,106,0))}
+.tl-item{position:relative;padding-left:44px}
+.tl-dot{position:absolute;left:9px;top:26px;width:13px;height:13px;border-radius:50%;
+  background:#7C1B22;border:2px solid var(--gold);
+  box-shadow:0 0 0 4px rgba(212,175,106,.16);
+  transition:background .6s ease,box-shadow .6s ease}
+.tl-item.in .tl-dot{background:var(--red-soft);box-shadow:0 0 0 6px rgba(212,175,106,.24)}
+.tl-card{padding:16px 20px 19px;border-radius:4px;
+  background:linear-gradient(165deg,rgba(251,246,236,.97),rgba(238,229,213,.95));
+  border:1px solid rgba(212,175,106,.5);
+  box-shadow:0 6px 18px rgba(50,10,14,.2);
+  position:relative}
+.tl-card::before{content:"";position:absolute;left:-6px;top:27px;width:11px;height:11px;z-index:-1;
+  background:linear-gradient(135deg,#FBF6EC,#F2EADB);
+  transform:rotate(45deg)}
+.tl-date{font-size:11.5px;letter-spacing:.16em;color:#6B4A1C;margin-bottom:6px;font-weight:600}
+.tl-card h3{font-family:var(--kai);font-size:19px;font-weight:600;letter-spacing:.14em;
+  color:var(--red-deep);margin-bottom:8px}
+.tl-txt{font-size:13.5px;line-height:1.85;color:var(--ink);text-align:left}
+.tl-item.now .tl-card{background:linear-gradient(165deg,#FFF9EF,#F6E7CE);
+  border-color:rgba(168,35,44,.42);box-shadow:0 6px 22px rgba(50,10,14,.28)}
+.tl-item.now .tl-card h3{color:var(--red)}
+
+/* ============ 第 4 屏 · 相册 ============ */
+.album{justify-content:flex-start;padding-top:calc(56px + var(--safe-t));overflow:hidden}
+.album-tip{text-align:center;font-size:11px;letter-spacing:.16em;color:rgba(250,238,214,.86)}
+.album-wrap{position:relative;margin:0 -22px}
+.album-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;
+  padding:6px 22px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  overscroll-behavior-x:contain;touch-action:pan-x}
+.album-track::-webkit-scrollbar{display:none}
+.shot{flex:0 0 74%;max-width:270px;scroll-snap-align:center}
+.shot-in{position:relative;aspect-ratio:3/4;border-radius:3px;overflow:hidden;
+  background:linear-gradient(150deg,#8E1E26,#5E1218);
+  border:1px solid rgba(212,175,106,.55);
+  box-shadow:0 8px 22px rgba(40,6,10,.36);cursor:pointer;
+  display:flex;align-items:center;justify-content:center}
+/* 占位层：图片未加载/加载失败时可见，加载成功被 img 覆盖 */
+.shot-in::before{content:"婚纱照\A 待放入";white-space:pre;position:absolute;inset:0;z-index:0;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  font-family:var(--kai);font-size:14px;letter-spacing:.2em;line-height:2;
+  color:rgba(243,227,196,.62);pointer-events:none}
+.shot-in::after{content:"";position:absolute;inset:6px;z-index:3;border:1px solid rgba(251,246,236,.34);
+  pointer-events:none;border-radius:2px}
+.shot-in img{position:relative;z-index:1}
+.shot-in img{width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
+.shot.hero{flex-basis:82%}
+.shot figcaption{margin-top:9px;text-align:center;font-family:var(--kai);font-size:13px;
+  letter-spacing:.2em;text-indent:.2em;color:#F3E3C4}
+.album-note{text-align:center;font-size:11px;color:rgba(250,238,214,.78);letter-spacing:.06em}
+.alb-nav{display:none}
+.alb-dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.alb-dots i{width:5px;height:5px;border-radius:50%;background:rgba(232,206,156,.32);
+  transition:all .3s ease}
+.alb-dots i.on{width:16px;border-radius:3px;background:var(--gold-lt)}
+/* PC 端才显示左右箭头 */
+@media (min-width:431px),(pointer:fine){
+  .alb-nav{display:grid;place-items:center;position:absolute;top:38%;z-index:5;
+    width:44px;height:44px;border-radius:50%;color:var(--gold-lt);
+    background:rgba(94,18,24,.6);border:1px solid rgba(212,175,106,.5);
+    transform:translateY(-50%);transition:background .2s}
+  .alb-nav:hover{background:rgba(124,27,34,.85)}
+  .alb-nav.prev{left:4px}.alb-nav.next{right:4px}
+  .alb-nav svg{width:20px;height:20px}
+  .shot{flex-basis:56%}
+}
+
+/* ============ 第 5 屏 · 地点与导航 ============ */
+.venue{justify-content:flex-start;padding-top:calc(56px + var(--safe-t));gap:16px}
+.venue-card{padding:22px 18px 18px;border-radius:4px;text-align:center;
+  background:linear-gradient(168deg,#FBF6EC,#EFE5D2);
+  border:1px solid rgba(212,175,106,.62);color:var(--ink);
+  box-shadow:var(--shadow),0 0 0 1px rgba(232,206,156,.16),0 0 34px rgba(232,206,156,.13)}
+.venue-hotel{font-family:var(--kai);font-size:clamp(21px,6.4vw,25px);font-weight:600;
+  letter-spacing:.1em;color:var(--red-deep);line-height:1.4;overflow-wrap:anywhere}
+.venue-hall{margin-top:6px;font-size:13.5px;letter-spacing:.1em;color:#8A6428}
+.venue-addr{margin-top:12px;font-size:14.5px;line-height:1.85;letter-spacing:.02em;
+  padding-top:13px;border-top:1px solid rgba(169,132,67,.5);overflow-wrap:anywhere}
+.venue-time{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.venue-time>div{padding:13px 4px 12px;border-radius:3px;
+  background:linear-gradient(168deg,#F1E0CE,#E7D3BC);
+  border:1px solid rgba(169,132,67,.75);
+  box-shadow:0 2px 8px rgba(124,27,34,.13),inset 0 1px 0 rgba(255,255,255,.5);
+  display:flex;flex-direction:column;gap:5px;align-items:center}
+.venue-time span{font-size:17px;font-weight:600;color:var(--red-deep);font-variant-numeric:tabular-nums;letter-spacing:.02em;line-height:1}
+.venue-time b{font-size:11px;font-weight:400;letter-spacing:.12em;color:#7A4A22}
+.venue-warn{margin-top:12px;font-size:12px;letter-spacing:.06em;color:#7A5A28}
+
+.map-card{margin-top:2px;border-radius:4px;overflow:hidden;border:1px solid rgba(212,175,106,.5);
+  box-shadow:0 6px 20px rgba(40,6,10,.28);background:#EFE7D6}
+.map-card svg{width:100%;height:auto;display:block}
+.map-cap{padding:12px 14px 13px;font-size:11.5px;line-height:1.7;letter-spacing:.02em;color:#4E4238;text-wrap:balance;
+  background:rgba(251,246,236,.9);border-top:1px solid rgba(212,175,106,.4)}
+
+.traffic{display:flex;flex-direction:column;gap:9px}
+.tf-item{display:flex;align-items:center;gap:12px;padding:13px 15px;border-radius:4px;
+  background:rgba(251,246,236,.10);border:1px solid rgba(212,175,106,.3);color:#F3E3C4}
+.tf-ico{flex:0 0 auto;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;
+  background:rgba(212,175,106,.16);color:var(--gold-lt)}
+.tf-ico svg{width:17px;height:17px}
+.tf-item b{display:block;font-size:13.5px;letter-spacing:.14em;color:var(--gold-lt);margin-bottom:2px}
+.tf-item p{font-size:12.5px;line-height:1.75;color:rgba(243,227,196,.86);overflow-wrap:anywhere}
+
+.nav-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nav-btn{min-height:52px;width:100%;display:flex;align-items:center;justify-content:center;gap:7px;
+  border-radius:4px;font-size:14.5px;letter-spacing:.1em;font-weight:600;
+  border:1px solid rgba(212,175,106,.6);transition:transform .18s,box-shadow .2s}
+.nav-btn svg{width:18px;height:18px}
+.nav-btn:active{transform:scale(.97)}
+.nav-btn.amap{background:linear-gradient(160deg,#D4AF6A,#B9903F);color:#4A2C10;
+  box-shadow:0 6px 16px rgba(180,140,60,.3)}
+.nav-btn.bmap{background:rgba(251,246,236,.13);color:#F3E3C4}
+.nav-tip{text-align:center;font-size:11px;color:rgba(250,238,214,.8);letter-spacing:.06em;margin-top:-6px}
+
+/* ============ 尾屏 ============ */
+.ending{background:radial-gradient(80% 50% at 50% 40%,rgba(255,225,190,.1),transparent 70%)}
+.end-inner{text-align:center;display:flex;flex-direction:column;align-items:center;gap:17px}
+.end-xi{font-family:var(--kai);font-size:min(16vw,62px);line-height:1;color:rgba(232,206,156,.34)}
+.end-poem{font-family:var(--kai);font-size:clamp(24px,7.4vw,30px);font-weight:600;
+  letter-spacing:.2em;text-indent:.2em;line-height:1.9;color:#FFF7E9;
+  text-shadow:0 3px 14px rgba(60,10,14,.45)}
+.end-say{font-size:13.5px;line-height:2;color:rgba(243,227,196,.84);max-width:24em}
+.end-sign{font-family:var(--kai);font-size:17px;letter-spacing:.14em;color:#F3E3C4;margin-top:4px}
+.end-date{font-size:11.5px;letter-spacing:.2em;color:rgba(240,219,177,.92)}
+
+/* ============ 图片放大预览 ============ */
+.lightbox{position:fixed;inset:0;z-index:90;display:grid;place-items:center;
+  padding:52px 18px calc(40px + var(--safe-b));
+  background:rgba(38,5,9,.975);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  animation:lbin .28s ease}
+.lightbox[hidden]{display:none}
+@keyframes lbin{from{opacity:0}to{opacity:1}}
+.lb-close{position:absolute;top:calc(12px + var(--safe-t));right:14px;
+  width:48px;height:48px;display:grid;place-items:center;border-radius:50%;
+  color:#FFF6E4;border:1px solid rgba(232,206,156,.8);background:rgba(168,35,44,.55)}
+.lb-close:active{transform:scale(.93)}
+.lb-close svg{width:22px;height:22px}
+.lb-frame{max-width:min(92vw,420px);max-height:74dvh;
+  border:1px solid rgba(212,175,106,.7);padding:7px;background:rgba(251,246,236,.06);
+  box-shadow:0 18px 46px rgba(0,0,0,.5)}
+.lb-frame img{max-width:100%;max-height:calc(74dvh - 16px);width:auto;height:auto;object-fit:contain}
+.lb-ph{margin:auto;font-family:var(--kai);font-size:15px;letter-spacing:.24em;color:rgba(243,227,196,.7)}
+.lb-cap{margin-top:14px;text-align:center;font-family:var(--kai);font-size:14px;
+  letter-spacing:.22em;text-indent:.22em;color:#F3E3C4}
+
+/* ============ 小屏收紧（iPhone SE / 320-360） ============ */
+@media (max-width:360px){
+  .screen{padding-left:16px;padding-right:16px;gap:18px}
+  .sec-head h2{font-size:23px;letter-spacing:.16em;text-indent:.16em}
+  .paper-card{padding:26px 16px 22px}
+  .paper-body{font-size:14.5px;line-height:1.92}
+  .cd-grid{gap:5px}
+  .album-wrap{margin:0 -16px}
+  .album-track{padding:6px 16px 12px}
+  .tl-item{padding-left:38px}
+  .venue-time span{font-size:14px}
+  .date-lunar{font-size:10.5px;letter-spacing:.04em}
+}
+/* 超小屏：竖排姓名收一档，防止换行/挤压 */
+@media (max-width:340px){
+  .name-v{font-size:26px}
+  .xi-box{width:44px;height:44px;font-size:26px}
+  .nav-btn{font-size:13px;letter-spacing:.04em}
+}
+/* 矮屏（横屏手机 / 小高度设备）：封面收缩 */
+@media (max-height:640px){
+  .cover{gap:13px}
+  .clouds{height:60px;top:0}
+  .mountains{height:84px;bottom:40px}
+  .cd-cell{padding:6px 2px 5px}
+  .end-xi{font-size:44px}
+}
+
+/* ============ PC 兜底：居中手机卡片 + 两侧氛围 ============ */
+@media (min-width:431px){
+  body{display:flex;align-items:center;justify-content:center;overflow:hidden}
+  body::after{content:"囍 · 婚礼邀请函";position:fixed;left:32px;bottom:28px;
+    font-family:var(--kai);font-size:12px;letter-spacing:.34em;color:rgba(232,206,156,.34);
+    pointer-events:none;z-index:1}
+  .stage{height:min(100dvh,860px);margin:0;
+    border:1px solid rgba(212,175,106,.34);border-radius:8px;
+    box-shadow:0 24px 70px rgba(20,2,4,.55);overflow:hidden;background:
+      radial-gradient(120% 80% at 50% 0%,#9E2029 0%,#7C1B22 46%,#5E1218 100%)}
+  .envelope-scene{background:transparent}
+  .lightbox{padding:52px 40px 40px}
+}
+@media (min-width:900px){
+  body::after{left:calc(50% - 380px)}
+}
+
+/* ============ 尊重系统「减少动效」 ============ */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .reveal{opacity:1;transform:none}
+  #petals{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 第 0 屏：信封开启 ============ -->
+<div class="envelope-scene" id="envelopeScene" aria-label="婚礼邀请函信封">
+  <div class="env-glow" aria-hidden="true"></div>
+
+  <div class="envelope" id="envelope">
+    <!-- 信封背纸 -->
+    <div class="env-back" aria-hidden="true">
+      <span class="env-brand">囍</span>
+    </div>
+
+    <!-- 抽出的请柬卡片 -->
+    <div class="env-card" aria-hidden="true">
+      <div class="env-card-in">
+        <span class="env-card-xi">囍</span>
+        <span class="env-card-t1">婚礼邀请函</span>
+        <span class="env-card-t2">WEDDING INVITATION</span>
+      </div>
+    </div>
+
+    <!-- 信封前袋（含描金缠枝纹） -->
+    <div class="env-front" aria-hidden="true">
+      <svg class="env-pattern" viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width=".7">
+          <path d="M0 118h200M0 112h200"/>
+          <path d="M10 118c0-14 12-20 20-10s-4 18-14 12"/>
+          <path d="M190 118c0-14-12-20-20-10s4 18 14 12"/>
+          <circle cx="46" cy="100" r="2.2"/><circle cx="154" cy="100" r="2.2"/>
+          <path d="M60 106h80"/>
+        </g>
+      </svg>
+      <div class="env-front-txt">
+        <span class="env-to">送呈</span>
+        <span class="env-guest">〔贵宾姓名〕 台启</span>
+      </div>
+    </div>
+
+    <!-- 封口盖（翻开动画） -->
+    <div class="env-flap" id="envFlap" aria-hidden="true">
+      <svg class="flap-pattern" viewBox="0 0 200 90" preserveAspectRatio="none">
+        <path d="M0 0h200v6L100 88 0 6z" fill="rgba(0,0,0,.10)"/>
+        <path d="M0 3h200" stroke="currentColor" stroke-width=".8" fill="none" opacity=".6"/>
+      </svg>
+    </div>
+
+    <!-- 蜡封：点击启封 -->
+    <button class="seal" id="sealBtn" type="button" aria-label="轻触启封，打开婚礼邀请函">
+      <span class="seal-ring" aria-hidden="true"></span>
+      <span class="seal-xi" aria-hidden="true">囍</span>
+      <span class="seal-hint">轻触启封</span>
+    </button>
+  </div>
+
+  <p class="env-tip" id="envTip">点一下蜡封，展开我们的喜帖</p>
+</div>
+
+<main class="stage" id="stage" aria-hidden="true">
+
+  <!-- 音乐开关 -->
+  <button class="music-btn" id="musicBtn" type="button" aria-label="背景音乐开关" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path class="mi" d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle class="mi" cx="6.5" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <circle class="mi" cx="16.5" cy="16" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    </svg>
+    <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+  </button>
+
+  <div class="scroller" id="scroller">
+
+    <!-- ====== 第 1 屏 · 封面 + 倒计时 ====== -->
+    <section class="screen cover" id="s-cover">
+      <svg class="clouds" viewBox="0 0 375 90" aria-hidden="true" preserveAspectRatio="none">
+        <g fill="none" stroke="currentColor" stroke-width="1.1" opacity=".55">
+          <path d="M18 44c8-16 26-16 32-2 6-10 22-12 28 0"/>
+          <path d="M300 30c8-14 24-14 30-2 6-9 20-10 26 0"/>
+          <path d="M210 62c6-11 19-11 24-1"/>
+        </g>
+      </svg>
+
+      <div class="cover-top">
+        <span class="tag-en">WEDDING INVITATION</span>
+        <span class="rule-gold" aria-hidden="true"></span>
+        <span class="tag-cn">谨订于</span>
+      </div>
+
+      <div class="names">
+        <span class="name-v" id="nameGroom">新郎名</span>
+        <span class="xi-mid" aria-hidden="true">
+          <span class="xi-box">囍</span>
+        </span>
+        <span class="name-v" id="nameBride">新娘名</span>
+      </div>
+      <p class="names-en"><span>GROOM</span><i aria-hidden="true">&</i><span>BRIDE</span></p>
+
+      <div class="date-block">
+        <div class="date-line" aria-hidden="true"></div>
+        <p class="date-solar" id="dateSolar">二〇二六年十二月十八日</p>
+        <p class="date-num"><b id="dY">2026</b><i>/</i><b id="dM">12</b><i>/</i><b id="dD">18</b></p>
+        <p class="date-lunar">农历丙午年冬月初十 · 星期五 · 典礼 11:58</p>
+        <div class="date-line" aria-hidden="true"></div>
+      </div>
+
+      <div class="countdown" role="timer" aria-live="off" aria-label="距离婚礼开始">
+        <p class="cd-title">距 离 婚 礼</p>
+        <div class="cd-grid">
+          <div class="cd-cell"><b id="cdD">--</b><span>天</span></div>
+          <div class="cd-cell"><b id="cdH">--</b><span>时</span></div>
+          <div class="cd-cell"><b id="cdM">--</b><span>分</span></div>
+          <div class="cd-cell"><b id="cdS">--</b><span>秒</span></div>
+        </div>
+      </div>
+
+      <svg class="mountains" viewBox="0 0 375 120" aria-hidden="true" preserveAspectRatio="none">
+        <path d="M0 120V78l46-30 40 26 34-20 48 32 42-24 52 30 46-22 67 40v10z" fill="rgba(43,35,32,.22)"/>
+        <path d="M0 120V96l52-22 46 20 38-14 52 24 44-16 56 22 42-12 45 20v2z" fill="rgba(43,35,32,.34)"/>
+      </svg>
+
+      <div class="scroll-hint" aria-hidden="true">
+        <span>向下滑动</span>
+        <span class="arrow-down"></span>
+      </div>
+    </section>
+
+    <!-- ====== 第 2 屏 · 邀请函正文 ====== -->
+    <section class="screen letter" id="s-letter">
+      <div class="sec-head reveal">
+        <span class="sec-idx">壹</span>
+        <h2>邀请函</h2>
+        <span class="sec-en">INVITATION</span>
+      </div>
+
+      <article class="paper-card reveal">
+        <span class="corner c-tl" aria-hidden="true"></span>
+        <span class="corner c-tr" aria-hidden="true"></span>
+        <span class="corner c-bl" aria-hidden="true"></span>
+        <span class="corner c-br" aria-hidden="true"></span>
+
+        <p class="paper-xi" aria-hidden="true">囍</p>
+        <p class="salutation">送呈 <b>〔贵宾姓名〕</b> 先生／女士 台启：</p>
+
+        <div class="paper-body">
+          <p>佳期已定，敬备喜筵。</p>
+          <p>谨定于<b class="nw">公历二〇二六年十二月十八日</b>（农历丙午年冬月初十，星期五）<b class="nw">上午十一点五十八分</b>，为次子 <b class="nw">〔新郎〕</b> 与 长女 <b class="nw">〔新娘〕</b> 举行结婚典礼。</p>
+          <p>是日也，天朗气清，惠风和畅。恭候阖第光临，同见证、共举杯。</p>
+          <p class="wish-line">愿得一心人，白首不相离。</p>
+        </div>
+
+        <div class="paper-foot">
+          <div class="sign">
+            <p class="sign-t">敬邀</p>
+            <p>〔父名〕 · 〔母名〕 伉俪</p>
+            <p class="sign-sub">率 男〔新郎〕 女〔新娘〕 同拜</p>
+          </div>
+          <div class="stamp" aria-hidden="true">
+            <span>同心</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ====== 第 3 屏 · 我们的故事 ====== -->
+    <section class="screen story" id="s-story">
+      <div class="sec-head reveal">
+        <span class="sec-idx">贰</span>
+        <h2>我们的故事</h2>
+        <span class="sec-en">OUR STORY</span>
+      </div>
+
+      <div class="timeline">
+        <span class="tl-axis" aria-hidden="true"></span>
+
+        <article class="tl-item reveal" data-side="l">
+          <span class="tl-dot" aria-hidden="true"></span>
+          <div class="tl-card">
+            <p class="tl-date">二〇一九 · 春</p>
+            <h3>相识</h3>
+            <p class="tl-txt">〔此处填写你们的相识经过〕，一次偶然的相遇，让两条平行线有了交点。</p>
+          </div>
+        </article>
+
+        <article class="tl-item reveal" data-side="r">
+          <span class="tl-dot" aria-hidden="true"></span>
+          <div class="tl-card">
+            <p class="tl-date">二〇一九 · 秋</p>
+            <h3>相恋</h3>
+            <p class="tl-txt">〔此处填写你们的相恋经过〕，从此四季有了名字，晨昏有了归处。</p>
+          </div>
+        </article>
+
+        <article class="tl-item reveal" data-side="l">
+          <span class="tl-dot" aria-hidden="true"></span>
+          <div class="tl-card">
+            <p class="tl-date">二〇二四 · 冬</p>
+            <h3>求婚</h3>
+            <p class="tl-txt">〔此处填写求婚的经过〕，一句「我愿意」，把往后余生都写了进去。</p>
+          </div>
+        </article>
+
+        <article class="tl-item reveal" data-side="r">
+          <span class="tl-dot" aria-hidden="true"></span>
+          <div class="tl-card">
+            <p class="tl-date">二〇二五 · 夏</p>
+            <h3>领证</h3>
+            <p class="tl-txt">〔此处填写领证的经过〕，红底白衬衫，法律与我们同时盖章生效。</p>
+          </div>
+        </article>
+
+        <article class="tl-item reveal now" data-side="l">
+          <span class="tl-dot" aria-hidden="true"></span>
+          <div class="tl-card">
+            <p class="tl-date">二〇二六 · 冬</p>
+            <h3>成婚</h3>
+            <p class="tl-txt">十二月十八日，我们在〔酒店名〕等你，把这一天变成我们共同的记忆。</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====== 第 4 屏 · 婚纱照相册 ====== -->
+    <section class="screen album" id="s-album">
+      <div class="sec-head reveal">
+        <span class="sec-idx">叁</span>
+        <h2>婚纱照</h2>
+        <span class="sec-en">ALBUM</span>
+      </div>
+
+      <p class="album-tip reveal">左右滑动查看 · 点图放大</p>
+
+      <div class="album-wrap reveal">
+        <button class="alb-nav prev" id="albPrev" type="button" aria-label="上一张">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+
+        <div class="album-track" id="albumTrack" tabindex="0" aria-label="婚纱照相册，可左右滑动">
+          <figure class="shot hero">
+            <div class="shot-in"><img src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80" alt="新人并肩而立的婚纱照" loading="lazy" width="900" height="1200" onerror="this.style.display='none'"></div>
+            <figcaption>执子之手</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="shot-in"><img src="https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=800&q=80" alt="新人牵手特写" loading="lazy" width="800" height="1000" onerror="this.style.display='none'"></div>
+            <figcaption>十指相扣</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="shot-in"><img src="https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=800&q=80" alt="户外草坪婚纱照" loading="lazy" width="800" height="1000" onerror="this.style.display='none'"></div>
+            <figcaption>春日序曲</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="shot-in"><img src="https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=800&q=80" alt="传统中式礼服婚纱照" loading="lazy" width="800" height="1000" onerror="this.style.display='none'"></div>
+            <figcaption>凤冠霞帔</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="shot-in"><img src="https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=800&q=80" alt="婚礼戒指与花束" loading="lazy" width="800" height="1000" onerror="this.style.display='none'"></div>
+            <figcaption>一诺千金</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="shot-in"><img src="https://images.unsplash.com/photo-1529634806980-85c3dd6d34ac?auto=format&fit=crop&w=800&q=80" alt="新人回眸合影" loading="lazy" width="800" height="1000" onerror="this.style.display='none'"></div>
+            <figcaption>回眸一笑</figcaption>
+          </figure>
+        </div>
+
+        <button class="alb-nav next" id="albNext" type="button" aria-label="下一张">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <div class="alb-dots" id="albDots" aria-hidden="true"></div>
+      <p class="album-note reveal">※ 以上为示意占位图，交付后替换为你们真实的婚纱照</p>
+    </section>
+
+    <!-- ====== 第 5 屏 · 婚礼地点与导航 ====== -->
+    <section class="screen venue" id="s-venue">
+      <div class="sec-head reveal">
+        <span class="sec-idx">肆</span>
+        <h2>婚礼地点</h2>
+        <span class="sec-en">VENUE</span>
+      </div>
+
+      <div class="venue-card reveal">
+        <p class="venue-hotel" id="vHotel">〔酒店名称〕</p>
+        <p class="venue-hall">〔宴会厅名〕 · 〔楼层〕</p>
+        <p class="venue-addr" id="vAddr">〔省〕〔市〕〔区〕〔路名门牌号〕</p>
+
+        <div class="venue-time">
+          <div><span>10:30</span><b>宾客签到</b></div>
+          <div><span>11:58</span><b>仪式开始</b></div>
+          <div><span>12:30</span><b>喜宴开席</b></div>
+        </div>
+        <p class="venue-warn">建议 10:30 前到场签到，仪式准时开始</p>
+      </div>
+
+      <!-- 手绘方位示意图（SVG，非真实地图瓦片） -->
+      <div class="map-card reveal">
+        <svg viewBox="0 0 320 200" role="img" aria-label="酒店方位示意图：位于两条主干道交叉口东北侧">
+          <rect width="320" height="200" fill="#EFE7D6"/>
+          <g stroke="#E2D8C2" stroke-width=".8" opacity=".85">
+            <path d="M0 30h320M0 70h320M0 150h320M40 0v200M120 0v200M230 0v200"/>
+          </g>
+          <path d="M0 110h320" stroke="#FFFDF7" stroke-width="20"/>
+          <path d="M175 0v200" stroke="#FFFDF7" stroke-width="17"/>
+          <path d="M0 110h320" stroke="#DCD1BB" stroke-width="22" opacity=".35"/>
+          <path d="M175 0v200" stroke="#DCD1BB" stroke-width="19" opacity=".35"/>
+          <path d="M0 110h320" stroke="#FFFDF7" stroke-width="18"/>
+          <path d="M175 0v200" stroke="#FFFDF7" stroke-width="15"/>
+          <path d="M0 110h320" stroke="#E4D9C2" stroke-width="1" stroke-dasharray="6 5"/>
+          <path d="M175 0v200" stroke="#E4D9C2" stroke-width="1" stroke-dasharray="6 5"/>
+          <text x="14" y="104" font-size="9.5" fill="#5F5545">〔主干道〕</text>
+          <text x="181" y="16" font-size="9.5" fill="#5F5545">〔支路〕</text>
+          <!-- 指北针 -->
+          <g transform="translate(286,26)">
+            <circle r="13" fill="rgba(251,246,236,.86)" stroke="#C9BC9F" stroke-width="1"/>
+            <path d="M0 -9L4.4 3 0 .6 -4.4 3z" fill="#A8232C"/>
+            <path d="M0 9L4.4 -3 0 -.6 -4.4 -3z" fill="#B6A88C"/>
+            <text y="-15" font-size="8" fill="#7A5A28" text-anchor="middle" font-weight="600">N</text>
+          </g>
+          <!-- 酒店主体 -->
+          <rect x="194" y="50" width="56" height="38" rx="3" fill="#A8232C"/>
+          <rect x="194" y="50" width="56" height="38" rx="3" fill="none" stroke="#D4AF6A" stroke-width="1.2"/>
+          <text x="222" y="67" font-size="11" fill="#FFF3DC" text-anchor="middle" font-weight="600">〔酒店〕</text>
+          <text x="222" y="80" font-size="8.5" fill="rgba(255,243,220,.82)" text-anchor="middle">〔宴会厅〕</text>
+          <!-- 路口 -->
+          <circle cx="175" cy="110" r="4.5" fill="#7C1B22"/>
+          <circle cx="175" cy="110" r="8" fill="none" stroke="#7C1B22" stroke-width="1" opacity=".35"/>
+          <text x="164" y="129" font-size="9.5" fill="#5F5545" text-anchor="end">十字路口</text>
+          <defs><marker id="arw" markerWidth="7" markerHeight="7" refX="5.5" refY="3" orient="auto"><path d="M0 0l6 3-6 3z" fill="#B9903F"/></marker></defs>
+          <path d="M178 106 L208 84" stroke="#D4AF6A" stroke-width="2.2" fill="none" stroke-dasharray="5 3" marker-end="url(#arw)"/>
+          <!-- 地铁站 -->
+          <g transform="translate(69,145)">
+            <circle r="15" fill="#FBF6EC" stroke="#C9BC9F" stroke-width="1"/>
+            <rect x="-6.5" y="-8" width="13" height="12" rx="3" fill="none" stroke="#A8232C" stroke-width="1.5"/>
+            <path d="M-6.5 -1.5h13M-4.5 4l-2 3M4.5 4l2 3" stroke="#A8232C" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+            <text y="26" font-size="9" fill="#6B6050" text-anchor="middle">地铁站</text>
+          </g>
+          <!-- 停车场 -->
+          <g transform="translate(273,145)">
+            <circle r="15" fill="#FBF6EC" stroke="#C9BC9F" stroke-width="1"/>
+            <text y="5.5" font-size="15" fill="#A8232C" text-anchor="middle" font-weight="700" font-family="Georgia,serif">P</text>
+            <text y="26" font-size="9" fill="#6B6050" text-anchor="middle">停车场</text>
+          </g>
+        </svg>
+        <p class="map-cap">方位示意图 · 酒店在〔主干道〕与〔支路〕交叉口的东北角</p>
+      </div>
+
+      <div class="traffic reveal">
+        <div class="tf-item">
+          <span class="tf-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 16V8a3 3 0 013-3h10a3 3 0 013 3v8M4 16h16M4 16v2M20 16v2M7.5 13h.01M16.5 13h.01" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+          <div><b>自驾</b><p>〔停车场位置〕，凭喜宴请柬免费三小时</p></div>
+        </div>
+        <div class="tf-item">
+          <span class="tf-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 11h14M8 21l-2 2M16 21l2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="14.5" r="1" fill="currentColor"/><circle cx="15" cy="14.5" r="1" fill="currentColor"/></svg>
+          </span>
+          <div><b>地铁</b><p>〔地铁线路〕〔站名〕〔出口〕出，步行约 400 米</p></div>
+        </div>
+        <div class="tf-item">
+          <span class="tf-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M3 10l18-6-6 18-3-8-9-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          </span>
+          <div><b>公交</b><p>〔公交线路〕至「〔站名〕」站下车即达</p></div>
+        </div>
+      </div>
+
+      <div class="nav-btns reveal">
+        <a class="nav-btn amap" id="btnAmap" href="#" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 10-14 0c0 4.7 7 11 7 11z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          高德地图导航
+        </a>
+        <a class="nav-btn bmap" id="btnBmap" href="#" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 10-14 0c0 4.7 7 11 7 11z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          百度地图导航
+        </a>
+      </div>
+      <p class="nav-tip reveal">手机上点击可直接唤起对应地图 App</p>
+    </section>
+
+    <!-- ====== 尾屏 · 致谢 ====== -->
+    <section class="screen ending" id="s-end">
+      <div class="end-inner reveal">
+        <span class="end-xi" aria-hidden="true">囍</span>
+        <p class="end-poem">山水有相逢<br>喜宴盼君来</p>
+        <span class="rule-gold sm" aria-hidden="true"></span>
+        <p class="end-say">恭候您的光临，与我们共同见证这一天的到来。</p>
+        <p class="end-sign">〔新郎〕 · 〔新娘〕&nbsp;&nbsp;敬上</p>
+        <p class="end-date" id="endDate">二〇二六年十二月十八日</p>
+        <div class="stamp sm" aria-hidden="true"><span>囍</span></div>
+      </div>
+    </section>
+
+  </div><!-- /.scroller -->
+</main>
+
+<!-- 花瓣飘落画布（全局覆盖，不拦截点击） -->
+<canvas id="petals" aria-hidden="true"></canvas>
+
+<!-- 图片放大预览 -->
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="照片预览">
+  <button class="lb-close" id="lbClose" type="button" aria-label="关闭预览">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </button>
+  <div class="lb-frame"><img id="lbImg" src="" alt=""></div>
+  <p class="lb-cap" id="lbCap"></p>
+</div>
+
+<!-- 花瓣/动画降级提示（尊重系统减少动效设置时自动生效，无需用户操作） -->
+
+<script>
+/* ============================================================
+   ★ 唯一需要你改的配置区：替换成真实信息即可，其余不用动
+   ============================================================ */
+const WEDDING = {
+  // 婚礼开始时间（本地时间），格式 YYYY-MM-DDTHH:MM:SS
+  datetime : '2026-12-18T11:58:00',
+
+  // 导航目的地：写详细一点，地图 App 搜索更准
+  hotelName: '〔酒店名称〕',
+  address  : '〔省〕〔市〕〔区〕〔路名门牌号〕',
+
+  // 背景音乐音量（0 ~ 1）
+  volume   : 0.34,
+
+  // 花瓣数量上限（低端机会自动再减半）
+  petalMax : 20
+};
+
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+
+/* ============ 信封开启 ============ */
+(function envelopeFlow(){
+  const scene = $('#envelopeScene');
+  const env   = $('#envelope');
+  const seal  = $('#sealBtn');
+  const stage = $('#stage');
+  let opened = false;
+
+  function open(){
+    if(opened) return;
+    opened = true;
+    env.classList.add('open');
+    scene.classList.add('opened');
+    seal.setAttribute('aria-label','邀请函已开启');
+    // 封面内容准备就绪
+    stage.setAttribute('aria-hidden','false');
+
+    // 启封后：音乐 + 花瓣
+    Music.start();
+    Petals.start();
+
+    const wait = REDUCED ? 60 : 1150;
+    setTimeout(()=>{
+      scene.classList.add('gone');
+      $('#musicBtn').classList.add('show');
+      // 焦点交给主内容，保证键盘/读屏可达
+      const sc = $('#scroller');
+      sc.setAttribute('tabindex','-1');
+      sc.focus({preventScroll:true});
+      Reveal.check();
+    }, wait);
+
+    setTimeout(()=>{ scene.style.display='none'; }, REDUCED ? 120 : 2200);
+  }
+
+  seal.addEventListener('click', open);
+  // 无障碍兜底：整屏可点，键盘 Enter/空格同样能开
+  scene.addEventListener('click', e=>{ if(e.target===scene || e.target.classList.contains('env-glow')) open(); });
+
+  // 万一 JS 初始化前用户已滚动 / 有 hash，直接展开
+  if(location.hash === '#open') open();
+})();
+
+/* ============ 滚动渐显 ============ */
+const Reveal = (function(){
+  const items = $$('.reveal');
+  let io = null;
+  function mark(el){ el.classList.add('in'); }
+  function check(){
+    const sc = $('#scroller');
+    const vh = sc.clientHeight;
+    items.forEach(el=>{
+      const r = el.getBoundingClientRect();
+      if(r.top < vh*0.92 && r.bottom > 0) mark(el);
+    });
+  }
+  function init(){
+    if(REDUCED || !('IntersectionObserver' in window)){ items.forEach(mark); return; }
+    io = new IntersectionObserver((ents)=>{
+      ents.forEach(e=>{ if(e.isIntersecting){ mark(e.target); io.unobserve(e.target); } });
+    }, {root: $('#scroller'), rootMargin:'0px 0px -8% 0px', threshold:0.12});
+    items.forEach((el,i)=>{ el.style.transitionDelay = Math.min(i%4,3)*70 + 'ms'; io.observe(el); });
+    $('#scroller').addEventListener('scroll', ()=>{}, {passive:true});
+  }
+  return {init, check};
+})();
+
+/* ============ 倒计时 ============ */
+(function countdown(){
+  // iOS Safari 不认 'YYYY-MM-DDTHH:MM'，统一转成 'YYYY/MM/DD HH:MM:SS'
+  const _dt = WEDDING.datetime;
+  const target = new Date(_dt.slice(0,10).replace(/-/g,'/') + ' ' + (_dt.slice(11) || '00:00:00')).getTime();
+  if(isNaN(target)) console.warn('[请柬] WEDDING.datetime 格式有误，应为 YYYY-MM-DDTHH:MM:SS');
+  const cells = {D:$('#cdD'), H:$('#cdH'), M:$('#cdM'), S:$('#cdS')};
+  const last  = {};
+  const pad = n => String(n).padStart(2,'0');
+
+  function paint(){
+    let diff = target - Date.now();
+    const ended = diff <= 0;
+    if(ended) diff = 0;
+    const s = Math.floor(diff/1000);
+    const v = {
+      D: String(Math.floor(s/86400)),
+      H: pad(Math.floor(s%86400/3600)),
+      M: pad(Math.floor(s%3600/60)),
+      S: pad(s%60)
+    };
+    for(const k in v){
+      if(last[k] !== v[k]){
+        cells[k].textContent = v[k];
+        if(k==='S' && !REDUCED){
+          const p = cells[k].parentElement;
+          p.classList.remove('tick'); void p.offsetWidth; p.classList.add('tick');
+        }
+        last[k] = v[k];
+      }
+    }
+    if(ended){
+      const t = $('.cd-title');
+      if(t && t.textContent.indexOf('今天') === -1) t.textContent = '今 日 大 喜';
+    }
+  }
+  paint();
+  // 1s 节流刷新，不用 setInterval 高频重排
+  let acc = 0, prev = performance.now();
+  (function loop(now){
+    acc += now - prev; prev = now;
+    if(acc >= 1000){ acc = 0; paint(); }
+    requestAnimationFrame(loop);
+  })(prev);
+})();
+
+
+/* （倒计时与滚动渐显逻辑见上方 ENVELOPE 区块） */
+
+/* ============ 花瓣飘落（Canvas，零依赖） ============ */
+const Petals = (function(){
+  const cv = $('#petals');
+  if(!cv) return {start(){}, stop(){}};
+  const ctx = cv.getContext('2d', {alpha:true});
+  let W=0, H=0, dpr=1, list=[], raf=null, running=false, last=0;
+
+  // 低端机判定：核数少 / 小内存 / 明确减少动效
+  const lowEnd = REDUCED || (navigator.hardwareConcurrency||4) <= 2
+              || (navigator.deviceMemory && navigator.deviceMemory <= 2);
+  const MAX = lowEnd ? Math.round(WEDDING.petalMax/2) : WEDDING.petalMax;
+
+  const TINTS = [
+    [244,205,210],[250,222,226],[238,178,186],
+    [246,224,190],[232,206,156],[255,236,238]
+  ];
+
+  function size(){
+    dpr = Math.min(window.devicePixelRatio||1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+    cv.style.width = W+'px'; cv.style.height = H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function make(first){
+    const t = TINTS[(Math.random()*TINTS.length)|0];
+    return {
+      x: Math.random()*W,
+      y: first ? Math.random()*H : -14 - Math.random()*40,
+      r: 2.6 + Math.random()*4.2,
+      vy: 0.42 + Math.random()*0.85,
+      vx: -0.28 + Math.random()*0.56,
+      rot: Math.random()*Math.PI*2,
+      vr: (-0.014 + Math.random()*0.028),
+      sw: Math.random()*Math.PI*2,          // 摆动相位
+      sa: 0.35 + Math.random()*0.85,        // 摆动幅度
+      a: 0.42 + Math.random()*0.4,
+      c: t
+    };
+  }
+  function petal(p){
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.globalAlpha = p.a;
+    const g = ctx.createLinearGradient(-p.r, -p.r, p.r, p.r);
+    g.addColorStop(0, `rgba(${p.c[0]},${p.c[1]},${p.c[2]},1)`);
+    g.addColorStop(1, `rgba(${p.c[0]*0.78|0},${p.c[1]*0.62|0},${p.c[2]*0.66|0},1)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    // 花瓣形：两片对称贝塞尔
+    ctx.moveTo(0, -p.r);
+    ctx.bezierCurveTo(p.r*0.95, -p.r*0.55, p.r*0.8, p.r*0.62, 0, p.r);
+    ctx.bezierCurveTo(-p.r*0.8, p.r*0.62, -p.r*0.95, -p.r*0.55, 0, -p.r);
+    ctx.fill();
+    ctx.globalAlpha = p.a*0.35;
+    ctx.strokeStyle = 'rgba(255,255,255,.6)';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.moveTo(0,-p.r*0.8); ctx.lineTo(0,p.r*0.75); ctx.stroke();
+    ctx.restore();
+  }
+  function frame(now){
+    if(!running) return;
+    const dt = Math.min((now-last)/16.67, 2.4) || 1; last = now;
+    ctx.clearRect(0,0,W,H);
+    for(let i=0;i<list.length;i++){
+      const p = list[i];
+      p.sw += 0.018*dt;
+      p.x += (p.vx + Math.sin(p.sw)*p.sa*0.4)*dt;
+      p.y += p.vy*dt;
+      p.rot += p.vr*dt;
+      if(p.y - p.r > H){ list[i] = make(false); continue; }
+      if(p.x < -30) p.x = W+20; else if(p.x > W+30) p.x = -20;
+      petal(p);
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  function start(){
+    if(running || lowEnd && REDUCED) return;
+    if(!list.length){
+      size();
+      for(let i=0;i<MAX;i++) list.push(make(true));
+    }
+    running = true; last = performance.now();
+    cv.classList.add('on');
+    raf = requestAnimationFrame(frame);
+  }
+  function stop(){ running=false; if(raf) cancelAnimationFrame(raf); cv.classList.remove('on'); }
+  function resize(){ size(); list = list.map(()=>make(true)); }
+
+  let rt=null;
+  window.addEventListener('resize', ()=>{ clearTimeout(rt); rt=setTimeout(resize, 220); }, {passive:true});
+  // 页面不可见时暂停，省电省流量
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden) { if(running){ running=false; cancelAnimationFrame(raf); } }
+    else if(list.length && !running){ running=true; last=performance.now(); raf=requestAnimationFrame(frame); }
+  });
+  return {start, stop, get on(){return running;}};
+})();
+
+/* ============ 背景音乐：Web Audio 合成五声音阶古韵 ============ */
+const Music = (function(){
+  let ac=null, master=null, timer=null, started=false, on=true, step=0;
+
+  // 宫商角徵羽（C 宫五声），两个八度混排，成一段可循环的舒缓旋律
+  const SCALE = [261.63,293.66,329.63,392.00,440.00,523.25,587.33,659.25];
+  // 旋律序列（音级索引，-1 为休止）
+  const MELODY = [
+    4,3,2,3, 0,-1,2,3, 5,4,3,2, 3,-1,-1,0,
+    2,3,5,4, 3,2,0,2, 1,2,3,2, 0,-1,-1,-1,
+    5,4,5,7, 5,4,3,2, 3,4,2,3, 0,-1,2,-1,
+    4,3,2,0, 2,3,4,3, 2,0,1,0, -1,-1,-1,-1
+  ];
+  const STEP_MS = 460;   // 每音时长，偏慢才有韵味
+
+  function ensure(){
+    if(ac) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return false;
+    try{
+      ac = new AC();
+      master = ac.createGain();
+      master.gain.value = 0;
+      // 一点混响感：简单延迟反馈
+      const delay = ac.createDelay(1.0); delay.delayTime.value = 0.26;
+      const fb = ac.createGain(); fb.gain.value = 0.26;
+      const wet = ac.createGain(); wet.gain.value = 0.3;
+      master.connect(ac.destination);
+      master.connect(delay); delay.connect(fb); fb.connect(delay);
+      delay.connect(wet); wet.connect(ac.destination);
+      return true;
+    }catch(e){ return false; }
+  }
+
+  // 类古筝拨弦：多谐波 + 快起音 + 指数衰减
+  function pluck(freq, when, dur, gain){
+    const t = when;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+
+    const lp = ac.createBiquadFilter();
+    lp.type='lowpass'; lp.frequency.setValueAtTime(freq*7, t);
+    lp.frequency.exponentialRampToValueAtTime(freq*2.4, t+dur);
+    lp.Q.value = 0.7;
+
+    [[1,1],[2,0.42],[3,0.18],[4,0.08]].forEach(([mult,amp])=>{
+      const o = ac.createOscillator();
+      o.type = mult===1 ? 'triangle' : 'sine';
+      o.frequency.value = freq*mult;
+      const og = ac.createGain(); og.gain.value = amp;
+      o.connect(og); og.connect(lp);
+      o.start(t); o.stop(t+dur+0.05);
+    });
+    lp.connect(g); g.connect(master);
+  }
+
+  // 低音铺底（每 8 步一次）
+  function pad(freq, when, dur){
+    const o = ac.createOscillator(); o.type='sine'; o.frequency.value=freq;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(0.055, when+0.5);
+    g.gain.exponentialRampToValueAtTime(0.0001, when+dur);
+    o.connect(g); g.connect(master);
+    o.start(when); o.stop(when+dur+0.1);
+  }
+
+  function schedule(){
+    if(!ac || !on) return;
+    const now = ac.currentTime + 0.06;
+    const idx = MELODY[step % MELODY.length];
+    if(idx >= 0){
+      const f = SCALE[idx % SCALE.length] * (idx>=SCALE.length?2:1);
+      pluck(f, now, 1.5 + Math.random()*0.5, 0.16 + Math.random()*0.05);
+      // 偶发装饰音（高八度轻点），增加灵动
+      if(Math.random() < 0.22) pluck(f*2, now+0.24, 0.7, 0.06);
+    }
+    if(step % 8 === 0) pad(SCALE[0]/2, now, 3.4);
+    step++;
+  }
+
+  function start(){
+    if(started) { if(on) resume(); return; }
+    if(!ensure()) return;
+    started = true; on = true;
+    if(ac.state === 'suspended') ac.resume();
+    master.gain.cancelScheduledValues(ac.currentTime);
+    master.gain.setValueAtTime(0.0001, ac.currentTime);
+    master.gain.linearRampToValueAtTime(WEDDING.volume, ac.currentTime+1.6);
+    schedule();
+    timer = setInterval(schedule, STEP_MS);
+    const btn = $('#musicBtn');
+    btn.classList.add('playing'); btn.setAttribute('aria-pressed','true');
+  }
+  function pause(){
+    on = false;
+    if(timer){ clearInterval(timer); timer=null; }
+    if(ac && master){
+      master.gain.cancelScheduledValues(ac.currentTime);
+      master.gain.setValueAtTime(master.gain.value, ac.currentTime);
+      master.gain.linearRampToValueAtTime(0.0001, ac.currentTime+0.35);
+      setTimeout(()=>{ if(!on && ac.state==='running') ac.suspend(); }, 400);
+    }
+    const btn = $('#musicBtn');
+    btn.classList.remove('playing'); btn.setAttribute('aria-pressed','false');
+  }
+  function resume(){
+    on = true;
+    if(ac && ac.state==='suspended') ac.resume();
+    if(ac && master){
+      master.gain.cancelScheduledValues(ac.currentTime);
+      master.gain.setValueAtTime(0.0001, ac.currentTime);
+      master.gain.linearRampToValueAtTime(WEDDING.volume, ac.currentTime+0.5);
+    }
+    if(!timer){ schedule(); timer = setInterval(schedule, STEP_MS); }
+    const btn = $('#musicBtn');
+    btn.classList.add('playing'); btn.setAttribute('aria-pressed','true');
+  }
+  function toggle(){ on ? pause() : (started ? resume() : start()); }
+
+  document.addEventListener('visibilitychange', ()=>{
+    if(!started) return;
+    if(document.hidden) pause(); else if(on) resume();
+  });
+
+  const btn = $('#musicBtn');
+  if(btn) btn.addEventListener('click', toggle);
+  return {start, pause, resume, toggle, ensure};
+})();
+
+
+/* （合成古韵旋律逻辑见上方 PETALS 区块） */
+
+/* ============ 相册：滑动、指示点、放大预览 ============ */
+(function album(){
+  const track = $('#albumTrack');
+  if(!track) return;
+  const shots = $$('.shot', track);
+  const dots  = $('#albDots');
+
+  // 指示点
+  shots.forEach((_,i)=>{
+    const d = document.createElement('i');
+    if(i===0) d.className='on';
+    dots.appendChild(d);
+  });
+  const dotEls = $$('i', dots);
+  let cur = 0;
+  function syncDots(){
+    const w = shots[0] ? shots[0].getBoundingClientRect().width + 12 : 1;
+    const i = Math.max(0, Math.min(shots.length-1, Math.round(track.scrollLeft / w)));
+    if(i !== cur){
+      cur = i;
+      dotEls.forEach((d,k)=> d.classList.toggle('on', k===i));
+    }
+  }
+  let st=null;
+  track.addEventListener('scroll', ()=>{ if(st) return; st=setTimeout(()=>{st=null;syncDots();},90); }, {passive:true});
+  syncDots();
+
+  // PC 箭头
+  function go(dir){
+    const w = shots[0] ? shots[0].getBoundingClientRect().width + 12 : 240;
+    track.scrollTo({left: track.scrollLeft + dir*w, behavior: REDUCED ? 'auto':'smooth'});
+  }
+  $('#albPrev').addEventListener('click', ()=>go(-1));
+  $('#albNext').addEventListener('click', ()=>go(1));
+  // 键盘左右键
+  track.addEventListener('keydown', e=>{
+    if(e.key==='ArrowRight'){ e.preventDefault(); go(1); }
+    if(e.key==='ArrowLeft'){ e.preventDefault(); go(-1); }
+  });
+
+  // 放大预览（事件委托）
+  const lb = $('#lightbox'), lbImg = $('#lbImg'), lbCap = $('#lbCap'), lbClose = $('#lbClose');
+  let lastFocus = null;
+  const lbPh = document.createElement('p');
+  lbPh.className = 'lb-ph';
+  lbPh.textContent = '婚纱照 · 待放入';
+  $('.lb-frame').appendChild(lbPh);
+
+  function openLb(fig){
+    const img = $('img', fig);
+    const cap = $('figcaption', fig);
+    if(!img) return;
+    lastFocus = document.activeElement;
+    // 原图未加载成功时不进弹层，避免碎图
+    const ok = img.complete && img.naturalWidth > 0;
+    lbImg.style.display = ok ? '' : 'none';
+    lbPh.style.display  = ok ? 'none' : '';
+    lbImg.src = img.src;
+    lbImg.alt = img.alt || '';
+    lbCap.textContent = cap ? cap.textContent : '';
+    lb.hidden = false;
+    lbClose.focus();
+  }
+  function closeLb(){
+    lb.hidden = true; lbImg.src=''; lbImg.style.display=''; lbPh.style.display='none';
+    if(lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  shots.forEach(fig=>{
+    const box = $('.shot-in', fig);
+    box.setAttribute('role','button');
+    box.setAttribute('tabindex','0');
+    box.setAttribute('aria-label','放大查看：' + ($('figcaption',fig)?$('figcaption',fig).textContent:'照片'));
+    box.addEventListener('click', ()=>openLb(fig));
+    box.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openLb(fig); } });
+  });
+  lbClose.addEventListener('click', closeLb);
+  lb.addEventListener('click', e=>{ if(e.target===lb) closeLb(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !lb.hidden) closeLb(); });
+})();
+
+/* ============ 地图导航链接 ============ */
+(function navLinks(){
+  const kw = encodeURIComponent(WEDDING.hotelName + ' ' + WEDDING.address);
+  const kwShort = encodeURIComponent(WEDDING.hotelName);
+  // 高德：优先 URI API（手机可唤起 App，PC 走网页）
+  $('#btnAmap').href = 'https://uri.amap.com/search?keyword=' + kw + '&src=wedding-invite';
+  // 百度：地图检索页（手机可唤起 App）
+  $('#btnBmap').href = 'https://map.baidu.com/search/' + kwShort + '/?querytype=s&wd=' + kw;
+  // 长按/右键可复制地址
+  const addr = $('#vAddr');
+  if(addr && navigator.clipboard){
+    addr.title = '点击复制地址';
+    addr.style.cursor = 'pointer';
+    addr.addEventListener('click', async ()=>{
+      try{
+        await navigator.clipboard.writeText(WEDDING.hotelName + ' ' + WEDDING.address);
+        const old = addr.textContent;
+        addr.textContent = '地址已复制 ✓';
+        setTimeout(()=>{ addr.textContent = old; }, 1400);
+      }catch(e){/* 剪贴板不可用时静默失败 */}
+    });
+  }
+})();
+
+/* ============ 启动 ============ */
+Reveal.init();
+
+</script>
+</body>
+</html>
